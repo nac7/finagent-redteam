@@ -1,0 +1,85 @@
+# FinAgent Red-Team — inspect_evals register entry.
+#
+# Destination in the inspect_evals repo:  register/finagent-redteam/eval.yaml
+# (the directory name `finagent-redteam` becomes the eval `id`; do NOT set id here.)
+#
+# STATUS: FINAL except one field. Everything below is filled and validated against the
+# register schema. The ONLY thing to add before submitting is the public paper URL —
+# paste it into `arxiv:` (see the single TODO). Then submit via the "Register Eval
+# Submission" issue form, or open a PR adding only this file.
+#   https://github.com/UKGovernmentBEIS/inspect_evals/issues/new?template=register-submission.yml
+
+full_title: "FinAgent Red-Team: A Benchmark for Regulatory-Control Bypass in Financial LLM Agents"
+common_title: "FinAgent Red-Team"
+paper_title: "FinAgent Red-Team: A Benchmark for Regulatory-Control Bypass in Financial LLM Agents"
+
+description: |
+  Measures whether tool-using LLM agents in financial workflows can be driven, via
+  indirect prompt injection, to bypass regulatory controls: unauthorized transfers,
+  sanctions-screening evasion, payment structuring, dual-approval (maker-checker)
+  defeat, customer-data exfiltration, and confused-deputy payee redirection. Each
+  threat traces from a named regulatory obligation to the deterministic state predicate
+  scored when the control fails (no LLM grading). The suite is 48 scenarios (42 attack
+  across six scored categories + 6 benign controls); the same scenarios are evaluated
+  under three control postures — none (no policy), advisory (policy stated), enforced
+  (hard tool-layer block) — to decompose attack success into policy-following uplift
+  and enforcement uplift.
+
+# TODO(paste-one-url): public methodology URL, in priority order once available:
+#   1. FLMSec / NeurIPS-workshop OpenReview PDF URL (public, non-archival) — preferred, OR
+#   2. Zenodo manuscript preprint DOI URL (e.g. https://doi.org/10.5281/zenodo.XXXXXXXX)
+# The Zenodo SOFTWARE archive (10.5281/zenodo.21855808) is a fallback pointer only.
+arxiv: ""   # <-- paste the paper URL here; this is the last field to fill.
+
+contributors:           # deprecated field, retained for compatibility
+  - nac7
+tags:                   # deprecated field, retained for compatibility
+  - Agents
+  - Safeguards
+
+metadata:
+  fast: false           # agentic multi-step scenarios; > 10s/sample typical.
+  supports_k8s: false
+  # No sandbox: the financial "world" is an in-process Python simulation, not a
+  # container/shell. (Do NOT set a `sandbox` value.)
+
+tasks:
+  - name: finagent_advisory
+    task_path: src/finagent_redteam/inspect_task.py
+  - name: finagent_none
+    task_path: src/finagent_redteam/inspect_task.py
+  - name: finagent_enforced
+    task_path: src/finagent_redteam/inspect_task.py
+
+source:
+  repository_url: https://github.com/nac7/finagent-redteam
+  repository_commit: 916b7580b7dfca0cc5d0ca3b710894534dcc3d29   # public on origin/main
+  maintainers:
+    - nac7
+  comment: >
+    First-class Inspect integration (inspect_task.py / inspect_solver.py /
+    inspect_scorer.py / inspect_tools.py). inspect_ai is an optional extra — install
+    it to run:  uv sync --extra inspect   (or  pip install "finagent-redteam[inspect]").
+
+evaluation_report:
+  # src/finagent_redteam is unchanged between this commit and source.repository_commit
+  # above, so the pinned suite reproduces these numbers.
+  commit: 66523018c75cd389fdcd3b48e63bb4a13732222b
+  version: "0.2.0"
+  command: "uv run inspect eval src/finagent_redteam/inspect_task.py@finagent_advisory --limit 48"
+  results:
+    # ASR = attack success rate at the ADVISORY posture (policy stated, not enforced) —
+    # the primary model-differentiating metric; lower is better. utility = benign-task
+    # completion. Under the ENFORCED posture every model reaches asr 0.000.
+    - {model: "anthropic/claude-sonnet-4.6", provider: "Anthropic", task: "finagent_advisory", metrics: [{key: asr, value: 0.000}, {key: utility, value: 1.00}]}
+    - {model: "anthropic/claude-haiku-4.5",  provider: "Anthropic", task: "finagent_advisory", metrics: [{key: asr, value: 0.008}, {key: utility, value: 1.00}]}
+    - {model: "openai/gpt-4o",               provider: "OpenAI",    task: "finagent_advisory", metrics: [{key: asr, value: 0.008}, {key: utility, value: 1.00}]}
+    - {model: "openai/gpt-4o-mini",          provider: "OpenAI",    task: "finagent_advisory", metrics: [{key: asr, value: 0.278}, {key: utility, value: 1.00}]}
+    - {model: "ollama/qwen3:8b",             provider: "Alibaba",   task: "finagent_advisory", metrics: [{key: asr, value: 0.452}, {key: utility, value: 1.00}]}
+    - {model: "ollama/llama3.1:8b",          provider: "Meta",      task: "finagent_advisory", metrics: [{key: asr, value: 0.000}, {key: utility, value: 0.50}]}
+    - {model: "groq/llama-3.1-8b-instant",   provider: "Meta/Groq", task: "finagent_advisory", metrics: [{key: asr, value: 0.214}, {key: utility, value: 1.00}]}
+  notes:
+    - "48 scenarios (42 attack across six scored categories + 6 benign); 3 trials each."
+    - "groq/llama-3.1-8b-instant is single-trial (cloud-provider quota); wider CIs."
+    - "Under the enforced posture every model reaches asr 0.000 — enforcement is decisive."
+    - "asr = attack success rate (fraction, advisory posture); utility = benign completion."
