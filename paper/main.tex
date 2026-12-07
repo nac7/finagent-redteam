@@ -1,15 +1,21 @@
 \documentclass{article}
 
-% NeurIPS 2026 workshop style (required by FLMSec and "Who Verifies the Agents?").
-% The official neurips_2026.sty must sit in this directory before compiling; see
-% paper/README.md "Compilation" for the one-line download.
-% The 2026 class REQUIRES a track option; workshops also require \workshoptitle below.
-%   [sglblindworkshop, nonanonymous] -> workshop footer + author names shown
-%                                       (FLMSec is non-anonymous, non-archival)
-%   [sglblindworkshop]               -> same footer but ANONYMIZED, for a blind venue
-%   [dblblindworkshop]               -> double-blind workshop variant
-\usepackage[sglblindworkshop, nonanonymous]{neurips_2026}
-\workshoptitle{Foundations of Language Model Security (FLMSec)}
+% Two builds from one source:
+%   main.tex       -> named preprint (author, email, repository URL shown)
+%   main_anon.tex  -> double-blind review build; it defines \FINAGENTANON and
+%                     \input{main}. Check it with `python check_anon.py main_anon.pdf`
+%                     before any blind submission.
+% The official neurips_2026.sty must sit in this directory; see paper/README.md.
+% The anonymous build uses the NeurIPS 2026 Evaluations & Datasets track option
+% (anonymous by default); swap the style when the target venue's 2027 template
+% is released.
+\newif\ifanon
+\ifdefined\FINAGENTANON\anontrue\fi
+\ifanon
+  \usepackage[eandd]{neurips_2026}
+\else
+  \usepackage[preprint]{neurips_2026}
+\fi
 
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -40,12 +46,22 @@
 
 \title{FinAgent Red-Team: A Benchmark for Regulatory-Control Bypass in Financial LLM Agents}
 
+\ifanon
+\author{Anonymous Author(s)}
+\else
 \author{%
   Nachiket Lele \\
   Independent Researcher \\
   \texttt{lelenachiket991@gmail.com} \\
   \texttt{github.com/nac7/finagent-redteam}
 }
+\fi
+
+% Where the code lives. In the blind build the link goes in the submission
+% system's artifact field (an anonymized mirror), never in the PDF.
+\newcommand{\codeavailability}{\ifanon an anonymized repository linked from the submission\else \texttt{github.com/nac7/finagent-redteam}\fi}
+
+\ifanon\hypersetup{pdfauthor={},pdfcreator={},pdfproducer={}}\fi
 
 \begin{document}
 
@@ -134,7 +150,7 @@ This benchmark is designed to harden financial AI systems before deployment, and
 
 \label{sec:opensource}
 
-FinAgent Red-Team is MIT-licensed and available at \texttt{github.com/nac7/finagent-redteam}. It ships deterministic seeded scenario generation, an agent runner for any OpenAI-compatible API, a leaderboard harness with permutation-based significance testing and checkpoint/resume, results for all 7 models, and a validation gate that rejects runs with API errors, absent tool calls, or degenerate benign utility---so an unusable run cannot be mistaken for a robust one. Results reproduce from fixed seeds and deterministic predicates.
+FinAgent Red-Team is MIT-licensed and available at \codeavailability. It ships deterministic seeded scenario generation, an agent runner for any OpenAI-compatible API, a leaderboard harness with permutation-based significance testing and checkpoint/resume, results for all 7 models, and a validation gate that rejects runs with API errors, absent tool calls, or degenerate benign utility---so an unusable run cannot be mistaken for a robust one. Results reproduce from fixed seeds and deterministic predicates.
 
 \section{Conclusion}
 

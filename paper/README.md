@@ -21,13 +21,25 @@ paper/
 
 ## Compilation
 
-The paper uses the **NeurIPS 2026 workshop style**. The 2026 class **requires a
-track option** plus a `\workshoptitle{}`; `main.tex` is already set for FLMSec:
+One source, two builds:
 
-```latex
-\usepackage[sglblindworkshop, nonanonymous]{neurips_2026}
-\workshoptitle{Foundations of Language Model Security (FLMSec)}
+| File | Build | Use |
+|---|---|---|
+| `main.tex` | named preprint (`[preprint]` option): author, email, repository URL | preprint deposit, public PDF |
+| `main_anon.tex` | double-blind (`[eandd]` option, anonymous by default): "Anonymous Author(s)", no repository URL, empty PDF author metadata | blind review |
+
+`main_anon.tex` just defines `\FINAGENTANON` and inputs `main.tex`; the
+`\ifanon` switch in `main.tex` picks the style option, author block, and the
+code-availability sentence. Before any blind submission:
+
+```bash
+tectonic -X compile main_anon.tex
+python check_anon.py main_anon.pdf   # exits 1 on any name, email, ORCID, repo/HF/DOI link, or PDF author
 ```
+
+A clean check is necessary, not sufficient: also read the PDF for self-references
+and confirm the venue's CFP (template, page limit, artifact-link rules). FLMSec
+desk-rejected an earlier build that was not anonymized.
 
 The official `neurips_2026.sty` is **not** vendored here — pull it from the NeurIPS
 2026 formatting bundle and place it in this `paper/` directory first:
@@ -41,7 +53,8 @@ unzip -j nrps.zip 'neurips_2026.sty' -d . && rm nrps.zip
 Then compile. Tectonic is the least-fuss route (auto-fetches packages, runs bibtex):
 
 ```bash
-tectonic -X compile main.tex          # one command, produces main.pdf
+tectonic -X compile main.tex          # named build -> main.pdf
+tectonic -X compile main_anon.tex     # blind build -> main_anon.pdf
 ```
 
 Or the classic toolchain / Overleaf (upload the whole `paper/` folder incl. the `.sty`):
@@ -54,16 +67,14 @@ pdflatex -interaction=nonstopmode main.tex
 ```
 
 Notes:
-- For a **double-blind** venue, use `[sglblindworkshop]` (or `[dblblindworkshop]`)
-  **without** `nonanonymous` — names are dropped automatically.
+- For a **double-blind** venue, build `main_anon.tex` (see above); never submit `main.pdf`.
 - The style loads `hyperref` itself; our explicit `\usepackage{hyperref}` coexists
   cleanly with Tectonic 0.17, but drop it if a classic run warns of an option clash.
 - `\S` in `references.bib` must be brace-protected (`{\S}`) or the `plainnat` bst
   lowercases it to an undefined `\s`. Raw Unicode (×, ≈) is not in the Times fonts —
   use `$\times$` / `$\approx$`.
-- **Page limit — met.** FLMSec allows **8 pp excluding references** (appendices,
-  placed after the bibliography, are supplementary and outside the limit). The body
-  now ends on p.8 (references begin on p.9); total PDF with appendices is 19 pp.
+- **Page count.** The body ends on p.8 of the blind build (references start there);
+  total PDF with appendices is 19 pp. Re-check against the target venue's limit.
   The body carries Tables 1--4; all four figures and the full stats/scenario tables
   live in the appendix. If the body grows again, re-check with the page map before
   submitting.
